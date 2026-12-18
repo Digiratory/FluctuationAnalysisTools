@@ -3,7 +3,7 @@ import warnings
 from collections.abc import Sequence
 from contextlib import closing
 from ctypes import c_double
-from functools import partial
+from functools import lru_cache, partial
 from math import exp
 from multiprocessing import Array, Lock, Pool, Value, cpu_count
 from threading import Thread
@@ -14,26 +14,21 @@ from tqdm import TqdmWarning, tqdm
 # ====================== DFA core worker ======================
 
 
-def _detrend_segment(
-    y_segment: np.ndarray, indices: np.ndarray, degree: int, xp=np
-) -> np.ndarray:
-    """
-    Compute detrended residuals for one segment or a matrix of segments.
+@lru_cache(maxsize=256)
+def _get_q(s, order, xp, device_id):
+    """Cache the thin polynomial basis separately for each CPU/CUDA device."""
+    t = xp.arange(s, dtype=float)
+    t = (t - t.mean()) / xp.maximum(t.std(), 1.0)
+    X = xp.vander(t, order + 1, increasing=True)
+    Q, _ = xp.linalg.qr(X, mode="reduced")
+    return Q
 
-    Args:
-        y_segment: Integrated segment or 2D array with segments in columns.
-        indices: Indices for polynomial fitting.
-        degree: Polynomial degree for detrending.
-        xp: NumPy or CuPy, matching the input arrays (default: NumPy).
 
-    Returns:
-        Residuals with the same shape as y_segment.
-    """
-    coef = xp.polyfit(indices, y_segment, deg=degree)
-    # This polyval accepts several polynomials and ascending coefficients.
-    trend = xp.polynomial.polynomial.polyval(indices, coef[::-1]).T
-    residuals = y_segment - trend
-    return residuals
+def _detrend_segment(y_segment, degree, xp=np):
+    """Remove a polynomial trend from equally spaced samples in each column."""
+    device_id = None if xp is np else xp.cuda.runtime.getDevice()
+    Q = _get_q(y_segment.shape[0], degree, xp, device_id)
+    return y_segment - Q @ (Q.T @ y_segment)
 
 
 def dfa_worker(
@@ -101,10 +96,7 @@ def dfa_worker(
             cycles_amount = series_len // s_val
             # Non-overlapping windows from the start; the tail (< s points) is dropped
             segments = y_cumsum[: cycles_amount * s_val].reshape(cycles_amount, s_val).T
-            # Centered local abscissa for better-conditioned polynomial fits
-            indices_s = xp.arange(s_val, dtype=float) - (s_val - 1) / 2
-
-            residuals = _detrend_segment(segments, indices_s, degree, xp=xp)
+            residuals = _detrend_segment(segments, degree, xp)
             # Window average: divided by the number of windows included in the sum
             f2_s = xp.mean(residuals**2)
 

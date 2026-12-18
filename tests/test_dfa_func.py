@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from StatTools.analysis.dfa import _detrend_segment, dfa, dfa_worker
+from StatTools.analysis.dfa import _detrend_segment, _get_q, dfa, dfa_worker
 from StatTools.generators import generate_fbn
 
 IN_GITHUB_ACTIONS = os.getenv("GITHUB_ACTIONS") == "true"
@@ -70,9 +70,7 @@ def test_detrend_segment(xp):
     indices = np.arange(10)
     y_segment = 2 * indices + 1 + np.random.normal(0, 0.1, 10)  # linear trend + noise
 
-    residuals = _detrend_segment(
-        xp.asarray(y_segment), xp.asarray(indices), degree=1, xp=xp
-    )
+    residuals = _detrend_segment(xp.asarray(y_segment), degree=1, xp=xp)
 
     # Residuals should be close to zero (detrended)
     assert isinstance(residuals, xp.ndarray)
@@ -85,13 +83,23 @@ def test_detrend_segment_quadratic(xp):
     indices = np.arange(20)
     y_segment = indices**2 + 3 * indices + 1 + np.random.normal(0, 0.1, 20)
 
-    residuals = _detrend_segment(
-        xp.asarray(y_segment), xp.asarray(indices), degree=2, xp=xp
-    )
+    residuals = _detrend_segment(xp.asarray(y_segment), degree=2, xp=xp)
 
     assert isinstance(residuals, xp.ndarray)
     assert residuals.shape == (20,)
     assert xp.abs(xp.mean(residuals)) < 1.0
+
+
+def test_qr_cached_windows(xp):
+    x = np.arange(64, dtype=float)
+    windows = np.random.default_rng(42).normal(size=(64, 5))
+    trend = np.polynomial.polynomial.polyval(x, np.polyfit(x, windows, 2)[::-1]).T
+    _get_q.cache_clear()
+    for _ in range(2):
+        result = _detrend_segment(xp.asarray(windows), 2, xp)
+        xp.testing.assert_allclose(result, xp.asarray(windows - trend), atol=1e-10)
+    assert _get_q.cache_info().misses == 1
+    assert _get_q.cache_info().hits == 1
 
 
 # ====================== Tests for dfa_worker ======================

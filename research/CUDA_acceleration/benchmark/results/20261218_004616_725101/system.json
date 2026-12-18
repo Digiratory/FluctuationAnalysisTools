@@ -1,0 +1,44 @@
+{
+  "cpu": "Intel(R) Core(TM) i9-14900K",
+  "threads": 32,
+  "ram": 68387868672,
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.4",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "config": {
+    "lengths": [
+      1000,
+      10000,
+      100000,
+      1000000,
+      10000000,
+      100000000
+    ],
+    "signals": [
+      3
+    ],
+    "scales": [
+      16,
+      32,
+      64,
+      128,
+      256,
+      512,
+      1024
+    ],
+    "hurst": 0.7,
+    "seed": 42,
+    "filter_coefficients_length": 1024,
+    "degree": 2,
+    "step": 0.5,
+    "repeats": 15
+  },
+  "timing": "single_pass_sync",
+  "source": "804d45eeeb6ea88355186f56aef8ad9a5d37eed2f5e6eaab335ebdb6fa430323",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "vram": 17066360832,
+  "cupy": "14.2.0",
+  "cuda": 13020,
+  "driver": 13050
+}

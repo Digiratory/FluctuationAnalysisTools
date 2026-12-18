@@ -1,0 +1,11 @@
+{
+    "lengths": [1000, 10000, 100000, 1000000, 10000000, 100000000],
+    "signals": [3],
+    "scales": [16, 32, 64, 128, 256, 512, 1024],
+    "hurst": 0.7,
+    "seed": 42,
+    "filter_coefficients_length": 1024,
+    "degree": 2,
+    "step": 0.5,
+    "repeats": 15
+}
