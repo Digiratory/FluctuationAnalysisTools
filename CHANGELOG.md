@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+* [GH-134](https://github.com/Digiratory/FluctuationAnalysisTools/issues/134) fix: Forward method-specific keyword options in `analyse_ff`. Unsupported options now raise the selected method's normal argument error instead of being silently ignored.
+
 ## 1.10.0
 
 * [GH-73](https://github.com/Digiratory/FluctuationAnalysisTools/issues/73) refactor: Restructure C++ codebase and add StatTools package with pybind11 bindings.

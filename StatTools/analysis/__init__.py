@@ -29,12 +29,13 @@ def analyse_ff(
     method: str = "linregress",
     **kwargs,
 ) -> tuple[ff_params, np.ndarray]:
+    """Fit the fluctuation function, forwarding method-specific keyword options."""
     method = method.lower()
     if method == "relu_analyse":
-        return analyse_cross_ff(hs=hs, S=s, crossover_amount=crossover_amount)
+        return analyse_cross_ff(hs=hs, S=s, crossover_amount=crossover_amount, **kwargs)
     elif method == "linregress":
         return analyse_cross_ff_linregress(
-            hs=hs, s=s, crossover_amount=crossover_amount
+            hs=hs, s=s, crossover_amount=crossover_amount, **kwargs
         )
     else:
         raise ValueError(
